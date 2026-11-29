@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   AeroSense AI — app.js
+   AeroCast — app.js
    ISRO SIH 2025 | Air Pollution Prediction Platform
    ══════════════════════════════════════════════════════════════ */
 
@@ -807,10 +807,10 @@ function startAutoRefresh(city) {
             window.scrollTo({ top: currentScroll, behavior: 'auto' });
           }, 50);
         });
-        console.info(`[AeroSense] Auto-refreshed at ${new Date().toLocaleTimeString()}`);
+        console.info(`[AeroCast] Auto-refreshed at ${new Date().toLocaleTimeString()}`);
       }
     } catch (e) {
-      console.warn("[AeroSense] Auto-refresh failed:", e.message);
+      console.warn("[AeroCast] Auto-refresh failed:", e.message);
     }
   }, REFRESH_INTERVAL_MS);
 }

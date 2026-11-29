@@ -500,8 +500,8 @@ def get_sites():
 
 @app.post("/retrain", tags=["Admin"])
 def retrain(x_admin_token: Optional[str] = Header(default=None)):
-    """Trigger model retraining. Set AEROSENSE_ADMIN_TOKEN env var to require auth."""
-    expected_token = os.getenv("AEROSENSE_ADMIN_TOKEN")
+    """Trigger model retraining. Set AEROCAST_ADMIN_TOKEN env var to require auth."""
+    expected_token = os.getenv("AEROCAST_ADMIN_TOKEN")
     if expected_token and x_admin_token != expected_token:
         raise HTTPException(status_code=403, detail="Invalid or missing admin token")
 

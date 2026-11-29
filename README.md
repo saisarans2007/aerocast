@@ -1,4 +1,4 @@
-# AeroSense AI — Air Pollution Forecasting Platform
+# AeroCast — Air Pollution Forecasting Platform
 
 An end-to-end machine learning and web application for short-term (1–3 day) ground-level **O₃** and **NO₂** forecasting and India-standard **AQI** health risk assessment, built around the **ISRO Smart India Hackathon (SIH) 2025** multi-site dataset.
 
@@ -83,4 +83,4 @@ PolluteAI/
 - `GET /predict_city?city=Delhi` — 3-day O₃, NO₂, and AQI forecast
 - `GET /weather_now?lat=28.61&lon=77.20` — Live Open-Meteo weather
 - `GET /sites` — Monitoring site coordinates & live AQI
-- `POST /retrain` — Trigger model retraining (supports `X-Admin-Token` header when `AEROSENSE_ADMIN_TOKEN` is set)
+- `POST /retrain` — Trigger model retraining (supports `X-Admin-Token` header when `AEROCAST_ADMIN_TOKEN` is set)

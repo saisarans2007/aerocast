@@ -2,7 +2,7 @@
 setlocal
 
 echo ================================================
-echo   AeroSense AI - ISRO SIH 2025
+echo   AeroCast - ISRO SIH 2025
 echo   Air Pollution Prediction System
 echo ================================================
 echo.

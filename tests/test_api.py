@@ -1,4 +1,4 @@
-"""Unit and API smoke tests for AeroSense AI backend."""
+"""Unit and API smoke tests for AeroCast backend."""
 
 import os
 import sys
@@ -14,7 +14,7 @@ if BACKEND_DIR not in sys.path:
 import main  # noqa: E402
 
 
-class TestAeroSenseBackend(unittest.TestCase):
+class TestAeroCastBackend(unittest.TestCase):
     def test_health_check(self):
         res = main.health_check()
         self.assertEqual(res["status"], "ok")
