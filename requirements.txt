@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+numpy
+pandas
+scikit-learn
+xgboost
+joblib
+requests
+pydantic
+python-dateutil
+h11
+charset-normalizer
+colorama
+annotated-doc
+annotated-types
+typing-inspection
+typing-extensions

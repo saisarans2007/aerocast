@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroSense AI — Air Pollution Prediction</title>
+  <meta name="description"
+    content="Real-time AI-powered air pollution prediction for O3 and NO2 using ISRO satellite data. Get 3-day forecasts and health alerts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+
+<body>
+  <!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="20" cy="20" r="18" stroke="url(#logoGrad)" stroke-width="2.5" />
+            <ellipse cx="20" cy="20" rx="10" ry="6" stroke="url(#logoGrad)" stroke-width="2" opacity="0.6" />
+            <path d="M12 20 Q20 10 28 20 Q20 30 12 20Z" fill="url(#logoGrad)" opacity="0.3" />
+            <circle cx="20" cy="20" r="3" fill="url(#logoGrad)" />
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="40" y2="40">
+                <stop offset="0%" stop-color="#6ee7f7" />
+                <stop offset="100%" stop-color="#a855f7" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <span class="logo-title">AeroSense <span class="logo-ai">AI</span></span>
+          <span class="logo-sub">ISRO · SIH 2025</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#dashboard" class="nav-link active">Dashboard</a>
+        <a href="#forecast" class="nav-link">Forecast</a>
+        <a href="#map" class="nav-link">Map</a>
+        <a href="#analytics" class="nav-link">Analytics</a>
+      </nav>
+      <div class="header-actions">
+        <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+        <div class="clock" id="clock">--:--:--</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════ HERO ═══════════════════════════════ -->
+  <section class="hero">
+    <div class="hero-bg">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+      <div class="particle-field" id="particleField"></div>
+    </div>
+    <div class="hero-content">
+      <div class="hero-badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"
+            fill="#6ee7f7" />
+        </svg>
+        Powered by Satellite + Reanalysis Data
+      </div>
+      <h1 class="hero-title">
+        Predict Air Pollution<br />
+        <span class="gradient-text">Before It Strikes</span>
+      </h1>
+      <p class="hero-desc">
+        AI-driven O₃ &amp; NO₂ forecasting using ISRO satellite data with 1–3 day predictions.
+        Stay safe. Breathe smart.
+      </p>
+      <!-- Search Bar -->
+      <div class="search-container">
+        <div class="search-box" id="searchBox">
+          <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <circle cx="11" cy="11" r="8" stroke="#6ee7f7" stroke-width="2" />
+            <path d="m21 21-4.35-4.35" stroke="#6ee7f7" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input type="text" id="cityInput" placeholder="Enter city name (e.g. Delhi, Mumbai)..." class="search-input"
+            autocomplete="off" />
+          <button id="predictBtn" class="predict-btn">
+            <span class="btn-text">Predict Now</span>
+            <div class="btn-spinner hidden" id="btnSpinner"></div>
+          </button>
+        </div>
+        <div class="quick-cities">
+          <span class="quick-label">Quick:</span>
+          <button class="quick-btn" onclick="quickSearch('Delhi')">Delhi</button>
+          <button class="quick-btn" onclick="quickSearch('Mumbai')">Mumbai</button>
+          <button class="quick-btn" onclick="quickSearch('Kolkata')">Kolkata</button>
+          <button class="quick-btn" onclick="quickSearch('Bangalore')">Bangalore</button>
+          <button class="quick-btn" onclick="quickSearch('Chennai')">Chennai</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ DASHBOARD ═══════════════════════════════ -->
+  <main id="dashboard" class="main-content hidden" aria-live="polite">
+
+    <!-- Status Banner -->
+    <div class="status-banner" id="statusBanner">
+      <div class="status-icon" id="statusIcon">🌡️</div>
+      <div class="status-text">
+        <strong id="cityName">—</strong>
+        <span id="statusAlert">Loading forecast...</span>
+      </div>
+      <button class="tts-btn" id="ttsBtn" title="Read alert aloud">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M11 5L6 9H2v6h4l5 4V5z" fill="white" />
+          <path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07" stroke="white" stroke-width="2"
+            stroke-linecap="round" />
+        </svg>
+        Speak Alert
+      </button>
+    </div>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card kpi-aqi" id="kpiAqi">
+        <div class="kpi-header">
+          <span class="kpi-label">AQI</span>
+          <div class="kpi-badge" id="aqiBadge">—</div>
+        </div>
+        <div class="kpi-value" id="aqiValue">--</div>
+        <div class="kpi-desc">Air Quality Index</div>
+        <div class="kpi-trend" id="aqiTrend">
+          <span class="trend-arrow" id="trendArrow">→</span>
+          <span class="trend-text" id="trendText">Calculating...</span>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-o3" id="kpiO3">
+        <div class="kpi-header">
+          <span class="kpi-label">O₃</span>
+          <span class="kpi-unit">µg/m³</span>
+        </div>
+        <div class="kpi-value" id="o3Value">--</div>
+        <div class="kpi-desc">Ground-level Ozone</div>
+        <div class="kpi-gauge">
+          <div class="gauge-bar">
+            <div class="gauge-fill gauge-fill-o3" id="o3Gauge"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-no2" id="kpiNo2">
+        <div class="kpi-header">
+          <span class="kpi-label">NO₂</span>
+          <span class="kpi-unit">µg/m³</span>
+        </div>
+        <div class="kpi-value" id="no2Value">--</div>
+        <div class="kpi-desc">Nitrogen Dioxide</div>
+        <div class="kpi-gauge">
+          <div class="gauge-bar">
+            <div class="gauge-fill gauge-fill-no2" id="no2Gauge"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-weather" id="kpiWeather">
+        <div class="kpi-header">
+          <span class="kpi-label">Conditions</span>
+        </div>
+        <div class="weather-row">
+          <div class="weather-item">
+            <span class="weather-icon">🌡️</span>
+            <span class="weather-val" id="tempValue">--°C</span>
+            <span class="weather-lbl">Temp</span>
+          </div>
+          <div class="weather-item">
+            <span class="weather-icon">💧</span>
+            <span class="weather-val" id="humidValue">--%</span>
+            <span class="weather-lbl">Humidity</span>
+          </div>
+          <div class="weather-item">
+            <span class="weather-icon">💨</span>
+            <span class="weather-val" id="windValue">-- m/s</span>
+            <span class="weather-lbl">Wind</span>
+          </div>
+        </div>
+        <div class="confidence-row">
+          <span class="conf-label">Model Confidence</span>
+          <div class="conf-bar">
+            <div class="conf-fill" id="confFill"></div>
+          </div>
+          <span class="conf-pct" id="confValue">--%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Confidence Meter ── -->
+    <section class="confidence-meter-section" id="confidenceMeterSection">
+      <div class="conf-meter-card">
+        <!-- Left: arc gauge -->
+        <div class="conf-meter-left">
+          <div class="conf-meter-title">
+            <span class="conf-meter-icon">🎯</span>
+            <div>
+              <h3>Model Confidence Meter</h3>
+              <p>XGBoost prediction reliability score</p>
+            </div>
+          </div>
+          <div class="conf-gauge-wrap">
+            <canvas id="confGaugeCanvas" width="260" height="160"></canvas>
+            <div class="conf-gauge-center">
+              <div class="conf-gauge-pct" id="confGaugePct">--%</div>
+              <div class="conf-gauge-lbl" id="confGaugeLbl">Awaiting data</div>
+            </div>
+          </div>
+          <div class="conf-gauge-ticks">
+            <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+          </div>
+        </div>
+        <!-- Right: breakdown bars + RMSE -->
+        <div class="conf-meter-right">
+          <div class="conf-breakdown-title">📊 Breakdown by Component</div>
+          <div class="conf-breakdown">
+            <div class="conf-bd-row">
+              <span class="conf-bd-label">O₃ Model</span>
+              <div class="conf-bd-bar-wrap">
+                <div class="conf-bd-bar">
+                  <div class="conf-bd-fill conf-fill-o3-bd" id="confBdO3"></div>
+                </div>
+              </div>
+              <span class="conf-bd-val" id="confBdO3Val">--%</span>
+            </div>
+            <div class="conf-bd-row">
+              <span class="conf-bd-label">NO₂ Model</span>
+              <div class="conf-bd-bar-wrap">
+                <div class="conf-bd-bar">
+                  <div class="conf-bd-fill conf-fill-no2-bd" id="confBdNo2"></div>
+                </div>
+              </div>
+              <span class="conf-bd-val" id="confBdNo2Val">--%</span>
+            </div>
+            <div class="conf-bd-row">
+              <span class="conf-bd-label">Data Quality</span>
+              <div class="conf-bd-bar-wrap">
+                <div class="conf-bd-bar">
+                  <div class="conf-bd-fill conf-fill-data-bd" id="confBdData"></div>
+                </div>
+              </div>
+              <span class="conf-bd-val" id="confBdDataVal">--%</span>
+            </div>
+            <div class="conf-bd-row">
+              <span class="conf-bd-label">Forecast Range</span>
+              <div class="conf-bd-bar-wrap">
+                <div class="conf-bd-bar">
+                  <div class="conf-bd-fill conf-fill-range-bd" id="confBdRange"></div>
+                </div>
+              </div>
+              <span class="conf-bd-val" id="confBdRangeVal">--%</span>
+            </div>
+          </div>
+          <div class="conf-rmse-box">
+            <div class="conf-rmse-item">
+              <span class="conf-rmse-label">O₃ RMSE</span>
+              <span class="conf-rmse-val" id="confRmseO3">-- µg/m³</span>
+            </div>
+            <div class="conf-rmse-divider"></div>
+            <div class="conf-rmse-item">
+              <span class="conf-rmse-label">NO₂ RMSE</span>
+              <span class="conf-rmse-val" id="confRmseNo2">-- µg/m³</span>
+            </div>
+          </div>
+          <div class="conf-note">
+            ℹ️ Confidence is computed from model RMSE relative to predicted values. Higher = more reliable prediction.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Health Risk Panel -->
+    <section class="health-panel" id="healthPanel">
+      <div class="health-ring-container">
+        <canvas id="healthRingCanvas" width="140" height="140"></canvas>
+        <div class="health-ring-label">
+          <div id="healthRingValue" class="health-ring-value">--</div>
+          <div id="healthCat" class="health-cat-text">—</div>
+          <div class="health-ring-sub">Health Risk</div>
+        </div>
+      </div>
+      <div class="health-details">
+        <h3 class="health-title">🏥 Health Risk Assessment</h3>
+        <div class="risk-levels">
+          <div class="risk-level" data-level="good"><span class="risk-dot" style="background:#00e400"></span>Good (0–50)
+          </div>
+          <div class="risk-level" data-level="satisfactory"><span class="risk-dot"
+              style="background:#92d050"></span>Satisfactory (51–100)</div>
+          <div class="risk-level" data-level="moderate"><span class="risk-dot"
+              style="background:#ffff00"></span>Moderate (101–200)</div>
+          <div class="risk-level" data-level="poor"><span class="risk-dot" style="background:#ff7e00"></span>Poor
+            (201–300)</div>
+          <div class="risk-level" data-level="very-poor"><span class="risk-dot" style="background:#ff0000"></span>Very
+            Poor (301–400)</div>
+          <div class="risk-level" data-level="severe"><span class="risk-dot" style="background:#8f3f97"></span>Severe
+            (400+)</div>
+        </div>
+        <div class="health-recommendations" id="healthRecs">
+          <p class="health-rec-item">🔍 Enter a city to see personalized recommendations</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ 3-Day Forecast ═══ -->
+    <section id="forecast" class="forecast-section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span class="section-icon">📅</span>
+          3-Day Forecast
+        </h2>
+        <div class="section-subtitle">AI-predicted pollution levels</div>
+      </div>
+      <div class="forecast-cards" id="forecastCards">
+        <div class="forecast-card skeleton">
+          <div class="skel-line skel-sm"></div>
+          <div class="skel-line skel-lg"></div>
+          <div class="skel-line skel-md"></div>
+        </div>
+        <div class="forecast-card skeleton">
+          <div class="skel-line skel-sm"></div>
+          <div class="skel-line skel-lg"></div>
+          <div class="skel-line skel-md"></div>
+        </div>
+        <div class="forecast-card skeleton">
+          <div class="skel-line skel-sm"></div>
+          <div class="skel-line skel-lg"></div>
+          <div class="skel-line skel-md"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Charts ═══ -->
+    <section id="analytics" class="charts-section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span class="section-icon">📈</span>
+          Pollution Analytics
+        </h2>
+        <div class="section-subtitle">Visualizing predicted trends</div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>O₃ Forecast Trend</h3>
+            <div class="chart-legend">
+              <span class="leg-item"><span class="leg-dot" style="background:#6ee7f7"></span>Predicted</span>
+              <span class="leg-item"><span class="leg-dot" style="background:#a855f7"></span>Forecast</span>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="o3LineChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>O₃ vs NO₂ Comparison</h3>
+            <div class="chart-legend">
+              <span class="leg-item"><span class="leg-dot" style="background:#6ee7f7"></span>O₃</span>
+              <span class="leg-item"><span class="leg-dot" style="background:#f97316"></span>NO₂</span>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="compBarChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card chart-card-wide">
+          <div class="chart-card-header">
+            <h3>24-Hour Pollution Simulation</h3>
+            <div class="chart-legend">
+              <span class="leg-item"><span class="leg-dot" style="background:#6ee7f7"></span>O₃</span>
+              <span class="leg-item"><span class="leg-dot" style="background:#f97316"></span>NO₂</span>
+            </div>
+          </div>
+          <div class="chart-wrapper chart-wide">
+            <canvas id="hourlyChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ Map ═══ -->
+    <section id="map" class="map-section">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span class="section-icon">🗺️</span>
+          Monitoring Network & Route Safety
+        </h2>
+        <div class="section-subtitle">7 ISRO monitoring sites across Delhi NCR</div>
+      </div>
+      <div class="map-container">
+        <div id="pollutionMap" class="pollution-map"></div>
+        <div class="map-legend">
+          <h4>AQI Legend</h4>
+          <div class="map-leg-item"><span class="map-leg-dot" style="background:#00e400"></span>Good (0–50)</div>
+          <div class="map-leg-item"><span class="map-leg-dot" style="background:#92d050"></span>Satisfactory (51–100)
+          </div>
+          <div class="map-leg-item"><span class="map-leg-dot" style="background:#ffff00"></span>Moderate (101–200)</div>
+          <div class="map-leg-item"><span class="map-leg-dot" style="background:#ff7e00"></span>Poor (201–300)</div>
+          <div class="map-leg-item"><span class="map-leg-dot" style="background:#ff0000"></span>Very Poor (300+)</div>
+        </div>
+      </div>
+      <div class="route-panel">
+        <h3 class="route-title">🛡️ Safe Route Suggestion</h3>
+        <p class="route-desc">Our AI analyzes pollution gradients across monitoring sites to suggest the safest travel
+          routes with minimal O₃ &amp; NO₂ exposure.</p>
+        <div class="route-buttons">
+          <button class="route-btn" onclick="suggestRoute()">Find Safest Route</button>
+          <button class="route-btn route-btn-outline" onclick="showAllSites()">Show All Sites</button>
+        </div>
+        <div class="route-result" id="routeResult"></div>
+      </div>
+    </section>
+
+    <!-- ═══ RMSE Panel ═══ -->
+    <section class="model-panel">
+      <div class="model-header">
+        <div class="model-icon">🤖</div>
+        <div>
+          <h3>Model Performance</h3>
+          <p>XGBoost trained on 7 ISRO satellite monitoring sites</p>
+        </div>
+      </div>
+      <div class="model-metrics">
+        <div class="metric-item">
+          <div class="metric-label">O₃ Model RMSE</div>
+          <div class="metric-value" id="rmseO3">-- µg/m³</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">NO₂ Model RMSE</div>
+          <div class="metric-value" id="rmseNo2">-- µg/m³</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">Data Sources</div>
+          <div class="metric-value">Sentinel-5P + ERA5</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-label">Sites</div>
+          <div class="metric-value">7 Delhi NCR Sites</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════════ FOOTER ═══════════════════════════════ -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-logo">AeroSense AI</div>
+      <div class="footer-desc">Built for ISRO Smart India Hackathon 2025 · Problem Statement 173</div>
+      <div class="footer-links">
+        <span>Short-term O₃ &amp; NO₂ Forecasting</span>
+        <span>·</span>
+        <span>Satellite + Reanalysis Data</span>
+        <span>·</span>
+        <span>XGBoost ML Model</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
